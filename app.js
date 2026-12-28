@@ -123,18 +123,23 @@ const Speech = (() => {
   let rec, wanted = false, secs = 0;
   setInterval(() => { if (wanted) { secs++; $('time').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); } }, 1000);
   function begin() {
-    let done = 0;
+    let done = 0, heard = null;
+    const phone = /Android/i.test(navigator.userAgent);
+    const commit = x => {
+      if (x.confidence) $('conf').textContent = 'Confidence ' + Math.round(x.confidence * 100) + '%';
+      say(fix(x.transcript));
+    };
     const r = rec = new API();
-    r.lang = $('lang').value; r.continuous = true; r.interimResults = true;
+    r.lang = $('lang').value; r.continuous = !phone; r.interimResults = true;
     r.onresult = e => {
       let preview = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         if (!res.isFinal) preview += res[0].transcript;
+        else if (phone) heard = res[0];  // keep only the latest, fullest version
         else if (i >= done) { // commit each final result exactly once
           done = i + 1;
-          if (res[0].confidence) $('conf').textContent = 'Confidence ' + Math.round(res[0].confidence * 100) + '%';
-          say(fix(res[0].transcript));
+          commit(res[0]);
         }
       }
       $('live').textContent = preview;
@@ -143,7 +148,7 @@ const Speech = (() => {
       if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) wanted = false;
       if (e.error !== 'no-speech') msg('Microphone error: ' + e.error + '. Your notes are safe.');
     };
-    r.onend = () => { if (r !== rec) return; if (wanted) setTimeout(() => wanted && r === rec && begin(), 300); else $('mic').classList.remove('live'); };
+    r.onend = () => { if (heard) { commit(heard); heard = null; $('live').textContent = ''; } if (r !== rec) return; if (wanted) setTimeout(() => wanted && r === rec && begin(), 300); else $('mic').classList.remove('live'); };
     r.start(); $('mic').classList.add('live');
   }
   return {
@@ -158,11 +163,11 @@ function toText() {
   const nums = Core.numbering(S.blocks);
   return S.title + '\n\n' + S.blocks.map((b, i) =>
     b.type === 'h' ? '   '.repeat(b.level - 1) + nums[i] + ' ' + b.text + ' ' + '★'.repeat(b.stars) :
-    b.type === 'p' ? b.text : b.type === 'code' ? b.text :
-    b.type === 'ul' || b.type === 'ol' ? b.items.map((x, k) => Core.marker(b, k) + x).join('\n') :
-    b.type === 'table' ? b.rows.map(r => r.join(' | ')).join('\n') :
-    b.type === 'diagram' ? '\n'.repeat(b.lines) :
-    'Algorithm: ' + b.title + '\n' + b.steps.map((x, k) => k + 1 + '. ' + x).join('\n')).join('\n\n');
+      b.type === 'p' ? b.text : b.type === 'code' ? b.text :
+        b.type === 'ul' || b.type === 'ol' ? b.items.map((x, k) => Core.marker(b, k) + x).join('\n') :
+          b.type === 'table' ? b.rows.map(r => r.join(' | ')).join('\n') :
+            b.type === 'diagram' ? '\n'.repeat(b.lines) :
+              'Algorithm: ' + b.title + '\n' + b.steps.map((x, k) => k + 1 + '. ' + x).join('\n')).join('\n\n');
 }
 function download(blob, ext) {
   const a = el('a', { href: URL.createObjectURL(blob), download: (S.title.replace(/[\\/:*?"<>|]/g, '') || 'notes') + '.' + ext });
@@ -171,8 +176,10 @@ function download(blob, ext) {
 async function docxExport() {
   if (!window.docx) return msg('DOCX library did not load. Check internet and reload.');
   const D = window.docx, nums = Core.numbering(S.blocks);
-  const P = (text, b = {}, extra = {}) => new D.Paragraph({ spacing: { after: 160 }, ...extra,
-    children: String(text).split('\n').map((t, k) => new D.TextRun({ text: t, break: k ? 1 : 0, bold: b.b, italics: b.i, underline: b.u ? {} : undefined, font: b.font })) });
+  const P = (text, b = {}, extra = {}) => new D.Paragraph({
+    spacing: { after: 160 }, ...extra,
+    children: String(text).split('\n').map((t, k) => new D.TextRun({ text: t, break: k ? 1 : 0, bold: b.b, italics: b.i, underline: b.u ? {} : undefined, font: b.font }))
+  });
   const colors = ['FFFFFF', 'E5E7EB', 'FFE0B2', 'D4EDDA', 'B7E4C7', 'FFE58A'];
   const out = [P(S.title, { b: true })];
   S.blocks.forEach((b, i) => {
@@ -180,8 +187,10 @@ async function docxExport() {
       { indent: { left: (b.level - 1) * 360 }, shading: b.stars ? { fill: colors[b.stars] } : undefined }));
     else if (b.type === 'p') out.push(P(b.text, b));
     else if (b.type === 'ul' || b.type === 'ol') b.items.forEach((x, k) => out.push(P(Core.marker(b, k) + x, b)));
-    else if (b.type === 'table') out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE },
-      rows: b.rows.map(r => new D.TableRow({ children: r.map(c => new D.TableCell({ children: [P(c)] })) })) }), P(''));
+    else if (b.type === 'table') out.push(new D.Table({
+      width: { size: 100, type: D.WidthType.PERCENTAGE },
+      rows: b.rows.map(r => new D.TableRow({ children: r.map(c => new D.TableCell({ children: [P(c)] })) }))
+    }), P(''));
     else if (b.type === 'diagram') for (let k = 0; k < b.lines; k++) out.push(P(''));
     else if (b.type === 'code') out.push(P(b.text, { font: 'Courier New' }));
     else out.push(P('Algorithm: ' + b.title, { b: true }), ...b.steps.map((x, k) => P(k + 1 + '. ' + x)));
@@ -214,8 +223,8 @@ $('restore').onchange = async e => {
   e.target.value = '';
 };
 $('revise').onchange = e => document.body.classList.toggle('revise', e.target.checked);
-try { $('vocab').value = localStorage.getItem('vocab') || ''; } catch {}
-$('vocab').oninput = e => { try { localStorage.setItem('vocab', e.target.value); } catch {} };
+try { $('vocab').value = localStorage.getItem('vocab') || ''; } catch { }
+$('vocab').oninput = e => { try { localStorage.setItem('vocab', e.target.value); } catch { } };
 open(Object.keys(store).sort((a, b) => store[b].updated - store[a].updated)[0]);
 // Revision view: hide sections whose main heading or subheading is rated below 4 stars.
 new MutationObserver(() => {

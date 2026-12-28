@@ -9,7 +9,7 @@ const Core = (() => {
   // Numbering is computed from block order, so it can never duplicate.
   function numbering(blocks) {
     const c = [], styles = [];  // a chosen style carries on to later headings of that level
-    const roman = n => [[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]
+    const roman = n => [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
       .reduce((out, [v, r]) => { while (n >= v) { out += r; n -= v; } return out; }, '');
     const alpha = n => (n > 26 ? alpha(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(97 + (n - 1) % 26);
     return blocks.map(b => {
@@ -25,8 +25,10 @@ const Core = (() => {
     });
   }
 
-  const NUM = { one:1,two:2,to:2,too:2,three:3,four:4,for:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
-    'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,ek:1,do:2,teen:3,char:4,paanch:5 };
+  const NUM = {
+    one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, ek: 1, do: 2, teen: 3, char: 4, paanch: 5
+  };
   const toNum = w => NUM[w] || +w || 0;
   const clean = t => t.toLowerCase().replace(/[.!?।,]+$/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -59,11 +61,13 @@ const Core = (() => {
     ['nextCell', R('(go to )?next cell|agla cell')], ['nextRow', R('next row|agli row')],
     ['clearCell', R('clear (this )?cell')], ['delTable', R('delete table')]
   ];
-  const STARS = { 'five stars':5,'golden star':5,'very important':4,'four stars':4,'three stars':3,'important':3,
-    'two stars':2,'moderate':2,'one star':1,'low priority':1,'बहुत महत्वपूर्ण':4,'महत्वपूर्ण':3 };
+  const STARS = {
+    'five stars': 5, 'golden star': 5, 'very important': 4, 'four stars': 4, 'three stars': 3, 'important': 3,
+    'two stars': 2, 'moderate': 2, 'one star': 1, 'low priority': 1, 'बहुत महत्वपूर्ण': 4, 'महत्वपूर्ण': 3
+  };
   const PUNCT = [[/\s*\b(full stop)\b|\s*पूर्ण विराम/gi, '.'], [/\s*\bcomma\b/gi, ','], [/\s*\bquestion mark\b/gi, '?']];
-  const SYMBOLS = [['open bracket','('],['close bracket',')'],['open brace','{'],['close brace','}'],['open square','['],
-    ['close square',']'],['semicolon',';'],['double equals','=='],['equals','='],['less than','<'],['greater than','>'],['plus','+'],['minus','-']];
+  const SYMBOLS = [['open bracket', '('], ['close bracket', ')'], ['open brace', '{'], ['close brace', '}'], ['open square', '['],
+  ['close square', ']'], ['semicolon', ';'], ['double equals', '=='], ['equals', '='], ['less than', '<'], ['greater than', '>'], ['plus', '+'], ['minus', '-']];
 
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   const modeOf = b => (b && { table: 'table', code: 'code', algo: 'algo', ul: 'list', ol: 'list' }[b.type]) || 'normal';
@@ -204,7 +208,10 @@ const Core = (() => {
     .sort((x, y) => y.name.length - x.name.length);
 
   function one(s, part) {
-    const m = part.match(/^(\/|(?:slash|slas|slush|स्लैश)(?=\s|$))\s*(.*)$/i);
+    const W = '(?:slash|slas|flas|flash|slush|command|स्लैश|फ्लैश|कमांड)';
+    const m = part.match(new RegExp('^(/|' + W + '(?:\\s+' + W + ')*(?=\\s|$))\\s*(.*)$', 'i'));
+    // Unsure words such as "flash" stay as text unless a real command follows ("flash memory").
+    const strict = /^(\/|slash\b|स्लैश)/i.test(part);
     if (!m) return handle(s, part, 'literal');
     const words = m[2].trim().split(/[\s-]+/), key = clean(m[2]);
     // "slash heading slash roman": a style word right after a heading sets how it is numbered.
@@ -229,13 +236,14 @@ const Core = (() => {
       return result;
     }
     const t = key.match(/^table (?:of )?(\S+) (?:rows? )?(?:(?:by|and|x|into) )?(\S+?)(?: columns?)?$/);
-    return handle(s, t ? `table ${t[1]} rows ${t[2]} columns` : m[2], 'slash');
+    const result = handle(s, t ? `table ${t[1]} rows ${t[2]} columns` : m[2], 'slash');
+    return !strict && result.startsWith('Unknown command') ? handle(s, part, 'literal') : result;
   }
   // "... some text slash heading Graphs" is split, so no pause is needed before a command.
   const speak = (s, raw) => raw.trim().split(/\s+(?=slash\b|\/(?=[a-z]))/i).map(p => one(s, p)).pop();
   const marker = (b, k) => {
     if (b.type === 'ul') return '• ';
-    if (b.style === 'roman') return ['i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv','xvi','xvii','xviii','xix','xx'][k] + '. ';
+    if (b.style === 'roman') return ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx'][k] + '. ';
     return (b.style === 'alpha' ? String.fromCharCode(97 + k % 26) : k + 1) + '. ';
   };
   return { speak, marker, newState, handle, numbering, checkpoint, travel, remove, modeOf };
