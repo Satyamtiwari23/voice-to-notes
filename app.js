@@ -106,7 +106,10 @@ function render() {
 }
 const status = () => { $('mode').textContent = 'Mode: ' + S.mode; };
 function update() { render(); save(); }
+const APP = { pdf: 'pdf', print: 'pdf', word: 'docx', docx: 'docx', 'text file': 'txt', copy: 'copy', stop: 'stop', pause: 'pause', theme: 'themeBtn', menu: 'burger', commands: 'cmdBtn', home: 'goHome', 'new note': 'new' };
 function say(text, button) {
+  const app = text.trim().toLowerCase().replace(/[.!?]+$/, '').match(/^(?:command|slash|\/)\s*(.+)$/);
+  if (app && APP[app[1]]) return $(APP[app[1]]).click();
   const r = button ? Core.handle(S, text, 'slash') : Core.speak(S, text);
   if (r === 'save') { save(); msg('Notes saved'); }
   else if (r === 'selectAll') getSelection().selectAllChildren($('doc'));
@@ -163,11 +166,11 @@ function toText() {
   const nums = Core.numbering(S.blocks);
   return S.title + '\n\n' + S.blocks.map((b, i) =>
     b.type === 'h' ? '   '.repeat(b.level - 1) + nums[i] + ' ' + b.text + ' ' + '★'.repeat(b.stars) :
-      b.type === 'p' ? b.text : b.type === 'code' ? b.text :
-        b.type === 'ul' || b.type === 'ol' ? b.items.map((x, k) => Core.marker(b, k) + x).join('\n') :
-          b.type === 'table' ? b.rows.map(r => r.join(' | ')).join('\n') :
-            b.type === 'diagram' ? '\n'.repeat(b.lines) :
-              'Algorithm: ' + b.title + '\n' + b.steps.map((x, k) => k + 1 + '. ' + x).join('\n')).join('\n\n');
+    b.type === 'p' ? b.text : b.type === 'code' ? b.text :
+    b.type === 'ul' || b.type === 'ol' ? b.items.map((x, k) => Core.marker(b, k) + x).join('\n') :
+    b.type === 'table' ? b.rows.map(r => r.join(' | ')).join('\n') :
+    b.type === 'diagram' ? '\n'.repeat(b.lines) :
+    'Algorithm: ' + b.title + '\n' + b.steps.map((x, k) => k + 1 + '. ' + x).join('\n')).join('\n\n');
 }
 function download(blob, ext) {
   const a = el('a', { href: URL.createObjectURL(blob), download: (S.title.replace(/[\\/:*?"<>|]/g, '') || 'notes') + '.' + ext });
@@ -176,21 +179,17 @@ function download(blob, ext) {
 async function docxExport() {
   if (!window.docx) return msg('DOCX library did not load. Check internet and reload.');
   const D = window.docx, nums = Core.numbering(S.blocks);
-  const P = (text, b = {}, extra = {}) => new D.Paragraph({
-    spacing: { after: 160 }, ...extra,
-    children: String(text).split('\n').map((t, k) => new D.TextRun({ text: t, break: k ? 1 : 0, bold: b.b, italics: b.i, underline: b.u ? {} : undefined, font: b.font }))
-  });
-  const colors = ['FFFFFF', 'E5E7EB', 'FFE0B2', 'D4EDDA', 'B7E4C7', 'FFE58A'];
+  const P = (text, b = {}, extra = {}) => new D.Paragraph({ spacing: { after: 160 }, ...extra,
+    children: String(text).split('\n').map((t, k) => new D.TextRun({ text: t, break: k ? 1 : 0, bold: b.b, italics: b.i, underline: b.u ? {} : undefined, font: b.font })) });
+  const colors = ['FFFFFF', 'E5E7EB', 'FFE0B2', 'FFF6CC', 'FFEFB0', 'FFE58A'];
   const out = [P(S.title, { b: true })];
   S.blocks.forEach((b, i) => {
     if (b.type === 'h') out.push(P(nums[i] + ' ' + b.text + '  ' + '★'.repeat(b.stars), { b: true },
       { indent: { left: (b.level - 1) * 360 }, shading: b.stars ? { fill: colors[b.stars] } : undefined }));
     else if (b.type === 'p') out.push(P(b.text, b));
     else if (b.type === 'ul' || b.type === 'ol') b.items.forEach((x, k) => out.push(P(Core.marker(b, k) + x, b)));
-    else if (b.type === 'table') out.push(new D.Table({
-      width: { size: 100, type: D.WidthType.PERCENTAGE },
-      rows: b.rows.map(r => new D.TableRow({ children: r.map(c => new D.TableCell({ children: [P(c)] })) }))
-    }), P(''));
+    else if (b.type === 'table') out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE },
+      rows: b.rows.map(r => new D.TableRow({ children: r.map(c => new D.TableCell({ children: [P(c)] })) })) }), P(''));
     else if (b.type === 'diagram') for (let k = 0; k < b.lines; k++) out.push(P(''));
     else if (b.type === 'code') out.push(P(b.text, { font: 'Courier New' }));
     else out.push(P('Algorithm: ' + b.title, { b: true }), ...b.steps.map((x, k) => P(k + 1 + '. ' + x)));
@@ -223,8 +222,8 @@ $('restore').onchange = async e => {
   e.target.value = '';
 };
 $('revise').onchange = e => document.body.classList.toggle('revise', e.target.checked);
-try { $('vocab').value = localStorage.getItem('vocab') || ''; } catch { }
-$('vocab').oninput = e => { try { localStorage.setItem('vocab', e.target.value); } catch { } };
+try { $('vocab').value = localStorage.getItem('vocab') || ''; } catch {}
+$('vocab').oninput = e => { try { localStorage.setItem('vocab', e.target.value); } catch {} };
 open(Object.keys(store).sort((a, b) => store[b].updated - store[a].updated)[0]);
 // Revision view: hide sections whose main heading or subheading is rated below 4 stars.
 new MutationObserver(() => {

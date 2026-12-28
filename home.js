@@ -1,7 +1,7 @@
 (() => {
   for (let k = 0; k < 32; k++) $('wave').append(el('i', { style: `animation-delay:${-(k * 0.37) % 2}s` }));
-  const demo = [['slash heading Database', '1. Database'], ['slash sub Definition', 'I. Definition ★★★★★'],
-    ['slash roman list', 'i. …'], ['slash algorithm', 'Algorithm: 1. Start']];
+  const demo = [['command heading Database', '1. Database'], ['command sub Definition', 'I. Definition ★★★★★'],
+    ['command roman list', 'i. …'], ['command algorithm', 'Algorithm: 1. Start']];
   let n = 0, c = 0;
   (function type() {
     const [said, made] = demo[n];

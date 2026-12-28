@@ -1,128 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VoiceNotes AI</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceNotes AI</title><link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <section id="home">
-    <div id="wave" aria-hidden="true"></div>
-    <h1>Speak the lecture.<br>Keep the notes.</h1>
-    <p>Hindi, English and Hinglish, turned into numbered, exam-ready pages.</p>
-    <div class="demo" aria-hidden="true"><q id="heard"></q>
-      <div id="made"></div>
-    </div>
-    <button id="enter">Open my notes</button>
-  </section>
-  <aside>
-    <button id="goHome">Home</button>
-    <h1>VoiceNotes AI</h1>
-    <button id="new">New document</button>
-    <button id="clean">Delete blank notes</button>
-    <nav id="list"></nav>
-    <label>Word fixes (wrong = right)<textarea id="vocab" rows="4" placeholder="dbms = DBMS"></textarea></label>
-    <button id="backup">Download backup</button>
-    <label>Restore backup<input type="file" id="restore" accept=".json"></label>
-  </aside>
-  <main>
-    <header>
-      <select id="lang">
-        <option value="en-IN">Hinglish / English (Roman)</option>
-        <option value="hi-IN">Hindi / Hinglish (Devanagari)</option>
-      </select>
-      <button id="start">Start</button><button id="pause">Pause</button><button id="stop">Stop</button>
-      <button data-say="delete this">Delete block</button>
-      <button data-say="undo">Undo</button><button data-say="redo">Redo</button>
-      <button data-say="new heading">Heading</button><button data-say="new subheading">Sub</button><button
-        data-say="new subsubheading">Sub-sub</button>
-      <button data-say="bold this">B</button><button data-say="italic this">I</button><button
-        data-say="underline this">U</button>
-      <button data-say="bullet point">Bullets</button><button data-say="numbered list">Numbers</button><button
-        data-say="diagram space">Diagram</button>
-      <button data-say="start program">Code</button><button data-say="start algorithm">Algorithm</button>
-      <button data-say="make a table of 3 rows and 3 columns">Table</button>
-      <button data-say="add row">+Row</button><button data-say="add column">+Col</button><button
-        data-say="delete row">−Row</button><button data-say="delete column">−Col</button>
-      <button data-say="end table">End block</button>
-      <button data-say="five stars">★5</button><button data-say="four stars">★4</button><button
-        data-say="three stars">★3</button><button data-say="two stars">★2</button><button
-        data-say="one star">★1</button>
-      <button id="pdf">PDF / Print</button><button id="docx">DOCX</button><button id="txt">TXT</button><button
-        id="copy">Copy</button>
-      <label><input type="checkbox" id="revise"> Revision view (★4+)</label>
-    </header>
-    <article>
-      <h2 id="title" contenteditable="true"></h2>
-      <div id="doc"></div>
-    </article>
-    <div id="live" aria-live="polite"></div>
-    <input id="typed" placeholder="Type /heading Graphs, or a sentence, and press Enter">
-    <footer><span id="mode"></span><span id="time">0:00</span><span id="words"></span><span id="saved"></span><span
-        id="conf"></span><span id="msg" role="status"></span></footer>
-  </main>
-  <aside id="help">
-    <h1>Voice commands</h1>
-    <p>Say “command” or “slash”, then the command. Example: “command heading Graphs”. Other speech is typed as notes.
-    </p>
-    <h3>Headings</h3>
-    <div><code>slash heading Graphs</code> <small>1. main heading</small></div>
-    <div><code>slash sub Definition</code> <small>I. subheading</small></div>
-    <div><code>slash subsub Example</code> <small>a. sub-subheading</small></div>
-    <h3>Heading numbering</h3>
-    <div><code>slash heading slash number</code> <small>1, 2, 3</small></div>
-    <div><code>slash heading slash roman</code> <small>I, II, III</small></div>
-    <div><code>slash heading slash alphabet</code> <small>a, b, c</small></div>
-    <div><code>slash heading slash bullet</code> <small>•</small></div>
-    <h3>Lists</h3>
-    <div><code>slash bullet list</code> <small>• points</small></div>
-    <div><code>slash number list</code> <small>1, 2, 3</small></div>
-    <div><code>slash roman list</code> <small>i, ii, iii</small></div>
-    <div><code>slash alphabetical list</code> <small>a, b, c</small></div>
-    <div><code>slash end</code> <small>close the list</small></div>
-    <h3>Tables</h3>
-    <div><code>slash table 3 by 4</code> <small>3 rows, 4 columns</small></div>
-    <div><code>slash fill 1,1 Name</code> <small>row 1, column 1</small></div>
-    <div><code>slash next cell</code> <small></small></div>
-    <div><code>slash next row</code> <small></small></div>
-    <div><code>slash clear cell</code> <small></small></div>
-    <div><code>slash add row</code> <small></small></div>
-    <div><code>slash add column</code> <small></small></div>
-    <div><code>slash delete row</code> <small></small></div>
-    <div><code>slash delete column</code> <small></small></div>
-    <div><code>slash delete table</code> <small></small></div>
-    <div><code>slash end</code> <small>leave table</small></div>
-    <h3>Blocks</h3>
-    <div><code>slash program</code> <small>code block</small></div>
-    <div><code>slash algorithm</code> <small>numbered steps</small></div>
-    <div><code>slash diagram</code> <small>blank space</small></div>
-    <div><code>slash paragraph</code> <small></small></div>
-    <div><code>slash new line</code> <small></small></div>
-    <div><code>slash end</code> <small>close block</small></div>
-    <h3>Importance</h3>
-    <div><code>slash 5 stars</code> <small></small></div>
-    <div><code>slash 4 stars</code> <small></small></div>
-    <div><code>slash 3 stars</code> <small></small></div>
-    <div><code>slash 2 stars</code> <small></small></div>
-    <div><code>slash 1 star</code> <small></small></div>
-    <h3>Editing</h3>
-    <div><code>slash bold</code> <small></small></div>
-    <div><code>slash italic</code> <small></small></div>
-    <div><code>slash underline</code> <small></small></div>
-    <div><code>slash undo</code> <small></small></div>
-    <div><code>slash redo</code> <small></small></div>
-    <div><code>slash delete</code> <small>current block or last item</small></div>
-    <div><code>slash select all</code> <small></small></div>
-    <div><code>slash save</code> <small></small></div>
-  </aside>
-  <button id="mic" aria-label="Start speaking">🎤</button>
-  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
-  <script src="core.js"></script>
-  <script src="app.js"></script>
-  <script src="home.js"></script>
+<section id="home">
+  <div id="wave" aria-hidden="true"></div>
+  <h1>Speak the lecture.<br>Keep the notes.</h1>
+  <p>Hindi, English and Hinglish, turned into numbered, exam-ready pages.</p>
+  <div class="demo" aria-hidden="true"><q id="heard"></q><div id="made"></div></div>
+  <button id="enter">Open my notes</button>
+</section>
+<aside>
+  <button id="goHome">Home</button>
+  <h1>VoiceNotes AI</h1>
+  <button id="new">New document</button>
+  <button id="clean">Delete blank notes</button>
+  <nav id="list"></nav>
+  <label>Word fixes (wrong = right)<textarea id="vocab" rows="4" placeholder="dbms = DBMS"></textarea></label>
+  <button id="backup">Download backup</button>
+  <label>Restore backup<input type="file" id="restore" accept=".json"></label>
+</aside>
+<main>
+  <header>
+    <select id="lang">
+      <option value="en-IN">Hinglish / English (Roman)</option>
+      <option value="hi-IN">Hindi / Hinglish (Devanagari)</option>
+    </select>
+    <button id="start">Start</button><button id="pause">Pause</button><button id="stop">Stop</button>
+    <button data-say="delete this">Delete block</button>
+    <button data-say="undo">Undo</button><button data-say="redo">Redo</button>
+    <button data-say="new heading">Heading</button><button data-say="new subheading">Sub</button><button data-say="new subsubheading">Sub-sub</button>
+    <button data-say="bold this">B</button><button data-say="italic this">I</button><button data-say="underline this">U</button>
+    <button data-say="bullet point">Bullets</button><button data-say="numbered list">Numbers</button><button data-say="diagram space">Diagram</button>
+    <button data-say="start program">Code</button><button data-say="start algorithm">Algorithm</button>
+    <button data-say="make a table of 3 rows and 3 columns">Table</button>
+    <button data-say="add row">+Row</button><button data-say="add column">+Col</button><button data-say="delete row">−Row</button><button data-say="delete column">−Col</button>
+    <button data-say="end table">End block</button>
+    <button data-say="five stars">★5</button><button data-say="four stars">★4</button><button data-say="three stars">★3</button><button data-say="two stars">★2</button><button data-say="one star">★1</button>
+    <button id="pdf">PDF / Print</button><button id="docx">DOCX</button><button id="txt">TXT</button><button id="copy">Copy</button>
+    <label><input type="checkbox" id="revise"> Revision view (★4+)</label>
+  </header>
+  <article><h2 id="title" contenteditable="true"></h2><div id="doc"></div></article>
+  <div id="live" aria-live="polite"></div>
+  <input id="typed" placeholder="Type: command heading Graphs">
+  <footer><span id="mode"></span><span id="time">0:00</span><span id="words"></span><span id="saved"></span><span id="conf"></span><span id="msg" role="status"></span></footer>
+</main>
+<aside id="help"><h1>Voice commands</h1><p>Say “command”, then the words below. Other speech is typed as notes. Start and resume need the 🎤 button.</p><h3>Headings</h3><div><code>command heading Graphs</code> <small>main heading</small></div><div><code>command sub Definition</code> <small>subheading</small></div><div><code>command subsub Example</code> <small>sub-subheading</small></div><div><code>command level 1</code> <small>same as heading</small></div><div><code>command level 2</code> <small>same as sub</small></div><div><code>command level 3</code> <small>same as subsub</small></div><h3>Heading numbering</h3><div><code>command heading command number</code> <small>1, 2, 3</small></div><div><code>command heading command roman</code> <small>I, II, III</small></div><div><code>command heading command alphabet</code> <small>a, b, c</small></div><div><code>command heading command bullet</code> <small>•</small></div><h3>Lists</h3><div><code>command bullet list</code> <small>•</small></div><div><code>command number list</code> <small>1, 2, 3</small></div><div><code>command roman list</code> <small>i, ii, iii</small></div><div><code>command alphabetical list</code> <small>a, b, c</small></div><div><code>command end</code> <small>close list</small></div><h3>Tables</h3><div><code>command table 3 by 4</code> <small>rows by columns</small></div><div><code>command fill 1,1 Name</code> <small>row, column</small></div><div><code>command next cell</code> <small></small></div><div><code>command next row</code> <small></small></div><div><code>command clear cell</code> <small></small></div><div><code>command add row</code> <small></small></div><div><code>command add column</code> <small></small></div><div><code>command delete row</code> <small></small></div><div><code>command delete column</code> <small></small></div><div><code>command delete table</code> <small></small></div><div><code>command end</code> <small>leave table</small></div><h3>Blocks</h3><div><code>command program</code> <small>code block</small></div><div><code>command algorithm</code> <small>steps</small></div><div><code>command diagram</code> <small>blank space</small></div><div><code>command paragraph</code> <small></small></div><div><code>command new line</code> <small></small></div><div><code>command end</code> <small>close block</small></div><h3>Importance</h3><div><code>command 5 stars</code> <small>or golden star</small></div><div><code>command 4 stars</code> <small>or very important</small></div><div><code>command 3 stars</code> <small>or important</small></div><div><code>command 2 stars</code> <small>or moderate</small></div><div><code>command 1 star</code> <small>or low priority</small></div><h3>Editing</h3><div><code>command bold</code> <small></small></div><div><code>command italic</code> <small></small></div><div><code>command underline</code> <small></small></div><div><code>command delete</code> <small>block or last item</small></div><div><code>command undo</code> <small></small></div><div><code>command redo</code> <small></small></div><div><code>command select all</code> <small></small></div><div><code>command save</code> <small></small></div><h3>App</h3><div><code>command pdf</code> <small>print or save PDF</small></div><div><code>command word</code> <small>DOCX file</small></div><div><code>command text file</code> <small>TXT file</small></div><div><code>command copy</code> <small>copy all</small></div><div><code>command new note</code> <small></small></div><div><code>command pause</code> <small>mic off</small></div><div><code>command stop</code> <small>mic off</small></div><div><code>command theme</code> <small>light or dark</small></div><div><code>command menu</code> <small></small></div><div><code>command commands</code> <small>this list</small></div><div><code>command home</code> <small></small></div></aside>
+<button id="mic" aria-label="Start speaking">🎤</button>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="home.js"></script>
+<script src="ui.js"></script>
 </body>
-
 </html>
